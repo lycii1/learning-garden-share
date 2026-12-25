@@ -1,0 +1,75 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 老师 · 小学学习园地</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#1c232e;color:#fff}
+header{position:sticky;top:0;background:#1c232e;border-bottom:1px solid #2b3442;z-index:10}
+.hin{max-width:640px;margin:0 auto;padding:14px 16px;display:flex;align-items:center;gap:8px}
+.hin a.back{color:#9fc3e8;text-decoration:none;font-size:15px;white-space:nowrap}
+.hin h1{font-size:19px;margin:0;flex:1}
+.pill{display:flex;align-items:center;gap:6px;font-size:13px;background:#2b3442;padding:7px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;color:#fff;text-decoration:none}
+.pill input{accent-color:#3a9e6e;width:16px;height:16px;margin:0}
+.wrap{max-width:640px;margin:0 auto;padding:16px 16px 140px}
+#chat{display:flex;flex-direction:column;gap:12px}
+.msg{padding:12px 16px;border-radius:16px;line-height:1.8;white-space:pre-wrap;max-width:88%}
+.me{align-self:flex-end;background:#2f6db3}.ai{align-self:flex-start;background:#2b3442}
+.msg img{max-width:200px;border-radius:10px;display:block}
+.bar{position:fixed;bottom:0;left:0;right:0;background:#232c38;padding:12px}
+.bar .in{max-width:640px;margin:0 auto;display:flex;gap:8px;align-items:flex-end}
+.icon{width:44px;height:52px;flex:none;display:flex;align-items:center;justify-content:center;background:#2b3442;border:0;border-radius:14px;font-size:20px;color:#fff;cursor:pointer}
+textarea{flex:1;min-width:0;min-height:52px;max-height:120px;resize:none;padding:14px;border-radius:14px;border:0;font-size:16px;line-height:1.5}
+#send{background:#3a9e6e;color:#fff;border:0;height:52px;padding:0 18px;border-radius:14px;font-size:16px;font-weight:700;flex:none}</style></head><body>
+<header><div class="hin"><a class="back" href="/">← 学习园地</a><h1>🤖 AI 老师</h1>
+<label class="pill"><input type="checkbox" id="ai-save">保存对话</label>
+<a class="pill" href="/history.html">📚 记录</a></div></header>
+<div class="wrap">
+<div id="chat"><div class="msg ai">你好同学！我是家长的 AI 分身，你的私人老师。拍照、打字、按麦克风说话都可以问我。</div></div>
+</div><div class="bar"><div class="in">
+<label class="icon">📷<input type="file" id="photo" accept="image/*" capture="environment" hidden></label>
+<button class="icon" id="mic">🎤</button>
+<textarea id="q" rows="2" placeholder="打字问老师…"></textarea>
+<button id="send">发送</button></div></div>
+<script>
+let imgData='';
+function add(text,cls,img){const d=document.createElement('div');d.className='msg '+cls;
+ if(img){const i=document.createElement('img');i.src=img;d.appendChild(i)}
+ d.appendChild(document.createTextNode(text));chat.appendChild(d);window.scrollTo(0,document.body.scrollHeight);return d}
+photo.onchange=()=>{const f=photo.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{imgData=r.result;add('（已选照片，点发送）','me',imgData)};r.readAsDataURL(f)};
+async function ask(){const text=q.value.trim();if(!text&&!imgData)return;
+ if(window.__rec){try{window.__rec.stop()}catch(e){}window.__rec=null;mic.textContent='🎤'}
+ add(text||'请讲解这道题','me');q.value='';
+ const wait=add('老师正在想…','ai');
+ try{const r=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:text,image:imgData})});
+ const d=await r.json();const ans=d.answer||d.error||'没收到回答，再试一次。';wait.textContent='';
+   const b=document.createElement('button');b.textContent='🔊 听讲解';b.style.cssText='display:block;margin:0 0 8px;font-size:14px;padding:6px 14px;border:0;border-radius:999px;background:#3a9e6e;color:#fff;cursor:pointer';
+   b.onclick=()=>aiSpeak(ans,b);
+   wait.appendChild(b);wait.appendChild(document.createTextNode(ans));
+   if(document.getElementById('ai-save').checked)fetch('/api/history',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic:'其他',q:text||'（图片题）',a:ans})}).catch(()=>{});}
+ catch(e){wait.textContent='网络出错，再试一次。'}imgData=''}
+send.onclick=ask;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+mic.onclick=()=>{if(!SR){alert('这个浏览器不支持语音输入，用打字吧');return}
+ if(window.__rec){try{window.__rec.stop()}catch(e){}window.__rec=null;mic.textContent='🎤';return}
+ const rec=new SR();window.__rec=rec;rec.lang='zh-CN';rec.interimResults=true;rec.continuous=true;mic.textContent='🔴';
+ let final='';
+ rec.onresult=e=>{if(window.__rec!==rec)return;let interim='';for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)final+=e.results[i][0].transcript;else interim+=e.results[i][0].transcript}q.value=final+interim};
+ rec.onend=()=>{if(window.__rec===rec)window.__rec=null;mic.textContent='🎤'};rec.start()};
+async function aiSpeak(txt,btn){
+ txt=txt.replace(/[*#`>]/g,'').trim();if(!txt)return;
+ const parts=txt.match(/[^。！？\n]+[。！？\n]?/g)||[txt];const chunks=[];let cur='';
+ for(const s of parts){if((cur+s).length>110&&cur){chunks.push(cur);cur=s}else cur+=s}if(cur)chunks.push(cur);
+ if(btn){btn.disabled=true;btn.textContent='🔊 生成语音中…'}
+ async function fetchChunk(c){const r=await fetch('https://YOUR-ANNA-HOME-DOMAIN/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:c})});
+  const d=await r.json();if(!d.audio)throw 0;
+  const bin=atob(d.audio),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
+  if(/wav/i.test(d.mime||''))return URL.createObjectURL(new Blob([buf],{type:'audio/wav'}));
+  const sr=24000,n=buf.length,wav=new DataView(new ArrayBuffer(44+n));
+  const ws=(o,s)=>{for(let i=0;i<s.length;i++)wav.setUint8(o+i,s.charCodeAt(i))};
+  ws(0,'RIFF');wav.setUint32(4,36+n,true);ws(8,'WAVEfmt ');wav.setUint32(16,16,true);wav.setUint16(20,1,true);wav.setUint16(22,1,true);
+  wav.setUint32(24,sr,true);wav.setUint32(28,sr*2,true);wav.setUint16(32,2,true);wav.setUint16(34,16,true);ws(36,'data');wav.setUint32(40,n,true);
+  new Uint8Array(wav.buffer).set(buf,44);return URL.createObjectURL(new Blob([wav.buffer],{type:'audio/wav'}));}
+ try{let next=fetchChunk(chunks[0]);
+  for(let i=0;i<chunks.length;i++){const url=await next;
+   if(i+1<chunks.length)next=fetchChunk(chunks[i+1]);
+   if(btn)btn.textContent='🔊 朗读中…';
+   await new Promise(res=>{const a=new Audio(url);a.onended=res;a.onerror=res;a.play().catch(res)});}}
+ catch(e){alert('语音生成失败，请稍后再试')}
+ if(btn){btn.disabled=false;btn.textContent='🔊 听讲解'}}</script></body></html>

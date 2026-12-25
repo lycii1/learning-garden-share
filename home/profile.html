@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>薄弱点档案 · 小学学习园地</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f7fb;color:#1f2a37}
+.wrap{max-width:640px;margin:0 auto;padding:16px}
+a.back{color:#2f6db3;text-decoration:none;font-size:15px}
+h1{font-size:22px}.card{background:#fff;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eef2f7}
+.tag{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;background:#fde8e8;color:#9b2c2c}
+.tag.r{background:#e5f6ee;color:#146c43}.tag.a{background:#e8f0fe;color:#2f6db3}
+small{color:#6b7a8d}</style></head><body><div class="wrap">
+<a class="back" href="/">← 学习园地</a><h1>📊 薄弱点档案</h1>
+<div class="card"><b>近 30 天常错知识点</b><div id="weak">加载中…</div></div>
+<div class="card"><b>近 30 天统计</b><div id="stat"></div></div>
+<div class="card"><b>最近记录</b><div id="recent"></div></div>
+<small>英语练习答题和 AI 老师提问会自动记录；数学、语文错题暂存在各册本地。</small>
+</div><script>
+fetch('/api/profile').then(r=>r.json()).then(d=>{
+ weak.innerHTML=d.weak.length?d.weak.map(x=>`<div class="row"><span>${x.subject} · ${x.topic}</span><span class="tag">错 ${x.c} 次</span></div>`).join(''):'<p>暂无错题记录，继续保持！</p>';
+ stat.innerHTML=d.stat.length?d.stat.map(x=>`<div class="row"><span>${x.subject} ${x.result==='wrong'?'答错':x.result==='right'?'答对':'提问'}</span><b>${x.c}</b></div>`).join(''):'<p>暂无记录</p>';
+ recent.innerHTML=d.recent.map(x=>`<div class="row"><span><span class="tag ${x.result==='right'?'r':x.result==='asked'?'a':''}">${x.subject}</span> ${x.topic}<br><small>${(x.detail||'').slice(0,80)}</small></span><small>${new Date(x.ts).toLocaleDateString('zh-CN')}</small></div>`).join('')||'<p>暂无记录</p>';
+}).catch(()=>{weak.textContent='加载失败，稍后再试。'});
+</script></body></html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI老师对话记录 · 小学学习园地</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#1c232e;color:#fff}
+header{position:sticky;top:0;background:#1c232e;border-bottom:1px solid #2b3442;z-index:10}
+.hin{max-width:640px;margin:0 auto;padding:14px 16px;display:flex;align-items:center;gap:8px}
+.hin a{color:#9fc3e8;text-decoration:none;font-size:15px;white-space:nowrap}
+.hin h1{font-size:19px;margin:0;flex:1}
+.pill{font-size:13px;background:#2b3442;padding:7px 12px;border-radius:999px;color:#fff!important;white-space:nowrap}
+.wrap{max-width:640px;margin:0 auto;padding:16px 16px 60px}
+h2{margin:26px 0 4px;font-size:16px;color:#c9a86a;letter-spacing:1px}
+.card{background:#2b3442;border-radius:16px;padding:16px;margin:12px 0;line-height:1.8;white-space:pre-wrap;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.meta{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+small{color:#8b97a8;flex:1}
+.del{background:transparent;color:#c98a8a;border:1px solid #5a3b3b;border-radius:999px;padding:3px 12px;font-size:12px;cursor:pointer}
+.q{color:#9fd0ff;font-weight:700;margin-bottom:6px}
+.empty{text-align:center;color:#aeb9c6;padding:60px 20px;line-height:2}</style></head><body>
+<header><div class="hin"><a href="/">← 学习园地</a><h1>📚 对话记录</h1><a class="pill" href="/ask.html">🤖 问老师</a></div></header>
+<div class="wrap"><div id="list">加载中…</div></div>
+<script>
+const icons={'数学':'△ 数学','英语':'Aa 英语','语文':'文 语文','其他':'💡 其他'};
+fetch('/api/history').then(r=>r.json()).then(d=>{
+ const el=document.getElementById('list');el.innerHTML='';
+ if(!d.items||!d.items.length){el.innerHTML='<div class="empty">还没有保存的对话<br>在 AI 老师页面打开「保存对话」，问答就会出现在这里。</div>';return}
+ const groups={};d.items.forEach(i=>{(groups[i.topic]=groups[i.topic]||[]).push(i)});
+ for(const topic of ['数学','英语','语文','其他']){if(!groups[topic])continue;
+  const h=document.createElement('h2');h.textContent=icons[topic]||topic;el.appendChild(h);
+  groups[topic].forEach(i=>{const c=document.createElement('div');c.className='card';
+   const meta=document.createElement('div');meta.className='meta';
+   const s=document.createElement('small');s.textContent=new Date(i.ts).toLocaleString('zh-CN');
+   const del=document.createElement('button');del.className='del';del.textContent='删除';
+   del.onclick=()=>fetch('/api/history?id='+i.id,{method:'DELETE'}).then(()=>c.remove());
+   meta.append(s,del);
+   const q=document.createElement('div');q.className='q';q.textContent='问：'+i.q;
+   const a=document.createElement('div');a.textContent=i.a;
+   c.append(meta,q,a);el.appendChild(c)})}
+}).catch(()=>document.getElementById('list').textContent='记录还没开通，请家长先绑定数据库。');
+</script></body></html>
